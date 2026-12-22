@@ -26,8 +26,9 @@
   function setLbl(box, on) {
     var l = box && box.querySelector('.sndlbl');
     if (!l) return;
-    if (!l.getAttribute('data-off')) l.setAttribute('data-off', l.textContent);
-    l.textContent = on ? l.getAttribute('data-on') : l.getAttribute('data-off');
+    var a = l.querySelector('.ic-off'), b = l.querySelector('.ic-on');
+    if (a) a.style.display = on ? 'none' : '';
+    if (b) b.style.display = on ? '' : 'none';
   }
   function vSound(btn) {
     var f = btn.parentNode.querySelector('iframe');
