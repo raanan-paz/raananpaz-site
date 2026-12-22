@@ -47,6 +47,25 @@
     setLbl(btn, on);
   }
 
+
+  // YouTube clip cards: play inside the card, with sound, instead of leaving the site
+  var playing = null;
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('a.vid.card');
+    if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    var m = (a.getAttribute('href') || '').match(/youtube\.com\/watch\?v=([\w-]{11})/);
+    if (!m) return;
+    e.preventDefault();
+    if (playing && playing.a === a) return;
+    if (playing) { playing.box.innerHTML = playing.html; playing = null; }
+    var box = a.querySelector('span');
+    playing = { a: a, box: box, html: box.innerHTML };
+    box.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + m[1] +
+      '?autoplay=1&rel=0&modestbranding=1&playsinline=1" title="' + (a.textContent || '').trim().replace(/"/g, '') +
+      '" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen ' +
+      'style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe>';
+  });
+
   // Quotes (home page)
   var Q = window.QUOTES || [];
   var qi = 0, dotsBox = document.getElementById('qdots'), timer = null;
