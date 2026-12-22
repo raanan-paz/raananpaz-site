@@ -15,10 +15,36 @@
       var tr = document.getElementById('vtrack');
       if (tr) tr.scrollBy({ left: act === 'vnext' ? -380 : 380, behavior: 'smooth' });
     }
-    if (act === 'sound') { t.muted = !t.muted; if (t.paused) t.play(); }
+    if (act === 'sound') { t.muted = !t.muted; if (t.paused) t.play();  setLbl(t.parentNode, !t.muted); }
+    if (act === 'vsound') vSound(t);
     if (act === 'qprev') setQ(qi - 1);
     if (act === 'qnext') setQ(qi + 1);
   });
+
+
+  // Sound labels and embedded players (Vimeo / YouTube): muted autoplay, tap to toggle sound
+  function setLbl(box, on) {
+    var l = box && box.querySelector('.sndlbl');
+    if (!l) return;
+    if (!l.getAttribute('data-off')) l.setAttribute('data-off', l.textContent);
+    l.textContent = on ? l.getAttribute('data-on') : l.getAttribute('data-off');
+  }
+  function vSound(btn) {
+    var f = btn.parentNode.querySelector('iframe');
+    if (!f) return;
+    var on = btn.getAttribute('data-on') !== '1';
+    btn.setAttribute('data-on', on ? '1' : '0');
+    var w = f.contentWindow;
+    if (f.src.indexOf('vimeo') > -1) {
+      w.postMessage(JSON.stringify({ method: 'setMuted', value: !on }), '*');
+      if (on) { w.postMessage(JSON.stringify({ method: 'setVolume', value: 1 }), '*'); w.postMessage(JSON.stringify({ method: 'play' }), '*'); }
+    } else {
+      w.postMessage(JSON.stringify({ event: 'command', func: on ? 'unMute' : 'mute', args: [] }), '*');
+      if (on) w.postMessage(JSON.stringify({ event: 'command', func: 'setVolume', args: [100] }), '*');
+      w.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), '*');
+    }
+    setLbl(btn, on);
+  }
 
   // Quotes (home page)
   var Q = window.QUOTES || [];
