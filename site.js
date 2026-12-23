@@ -125,27 +125,57 @@
   }
 })();
 
-// Contact form: compose a WhatsApp message (no server needed)
+// Contact form: sends the message to Raanan's email (FormSubmit), with the subject set by the page
 (function () {
+  var ENDPOINT = 'https://formsubmit.co/ajax/pazraanan@gmail.com';
+  var BY_PAGE = { 'directing': 'בימוי', 'plays': 'מחזות וזכויות', 'hosting': 'הנחיה', 'actor': 'משחק וליהוק' };
+  var page = (location.pathname.split('/').pop() || 'index').replace('.html', '');
   Array.prototype.slice.call(document.querySelectorAll('form')).forEach(function (form) {
     var btn = form.querySelector('button');
     if (!btn) return;
+    var sel = form.querySelector('select');
+    if (sel && BY_PAGE[page]) {
+      Array.prototype.slice.call(sel.options).forEach(function (o) { if (o.text === BY_PAGE[page]) sel.value = o.value || o.text; });
+    }
     var note = document.createElement('p');
-    note.textContent = 'הלחיצה תפתח הודעת וואטסאפ מוכנה אליי.';
-    note.style.cssText = 'margin:0;font-size:14px;opacity:.75;text-align:center';
+    note.setAttribute('role', 'status');
+    note.style.cssText = 'margin:0;font-size:15px;text-align:center;color:#D9D0C2;min-height:1em';
     form.appendChild(note);
+    form.addEventListener('submit', function (e) { e.preventDefault(); btn.click(); });
     btn.addEventListener('click', function () {
-      var lines = ['היי רענן, פנייה מהאתר:'], empty = true;
+      var data = {}, lines = [], name = '', contact = '', msg = '';
       Array.prototype.slice.call(form.querySelectorAll('label')).forEach(function (l) {
         var f = l.querySelector('input,select,textarea');
         if (!f) return;
-        var name = (l.firstChild && l.firstChild.textContent || '').trim();
+        var label = (l.firstChild && l.firstChild.textContent || '').trim();
         var v = (f.value || '').trim();
-        if (v && f.tagName !== 'SELECT') empty = false;
-        if (v) lines.push(name + ': ' + v);
+        data[label] = v;
+        if (label === 'שם') name = v;
+        else if (f.tagName === 'TEXTAREA') msg = v;
+        else if (f.tagName === 'INPUT') contact = v;
       });
-      if (empty) { note.textContent = 'כתבו שם והודעה, ואז לחצו שליחה.'; return; }
-      window.open('https://wa.me/972524378878?text=' + encodeURIComponent(lines.join('\n')), '_blank');
+      if (!name || !contact || !msg) { note.style.color = '#F5C542'; note.textContent = 'נא למלא שם, מייל או טלפון, והודעה.'; return; }
+      data._subject = 'פנייה מהאתר – ' + (data['נושא'] || 'כללי') + ' – ' + name;
+      data._template = 'table';
+      data._captcha = 'false';
+      data['עמוד'] = location.href;
+      if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)) data.email = contact;
+      btn.disabled = true; btn.style.opacity = '.6';
+      note.style.color = '#D9D0C2'; note.textContent = 'שולח…';
+      fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(data) })
+        .then(function (r) { return r.json().then(function (j) { if (!r.ok || String(j.success) !== 'true') throw j; }); })
+        .then(function () {
+          form.innerHTML = '<div role="status" style="text-align:center;padding:30px 10px">' +
+            '<div style="width:64px;height:64px;margin:0 auto 18px;border-radius:50%;background:#F5C542;display:flex;align-items:center;justify-content:center">' +
+            '<svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#0D0A0B" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>' +
+            '<p style="margin:0 0 8px;font-size:24px;font-weight:800;color:#F3EBDD">ההודעה נשלחה, תודה!</p>' +
+            '<p style="margin:0;font-size:16px;color:#D9D0C2">אחזור אליך בהקדם.</p></div>';
+        })
+        .catch(function () {
+          btn.disabled = false; btn.style.opacity = '';
+          note.style.color = '#F5C542';
+          note.innerHTML = 'משהו השתבש בשליחה. אפשר לנסות שוב, או לכתוב לי ב<a href="https://wa.me/972524378878" target="_blank" rel="noopener" style="color:#F5C542">וואטסאפ</a>.';
+        });
     });
   });
 })();
