@@ -162,7 +162,9 @@
       if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)) data.email = contact;
       btn.disabled = true; btn.style.opacity = '.6';
       note.style.color = '#D9D0C2'; note.textContent = 'שולח…';
-      fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(data) })
+      var ctl = window.AbortController ? new AbortController() : null;
+      if (ctl) setTimeout(function () { ctl.abort(); }, 15000);
+      fetch(ENDPOINT, { signal: ctl ? ctl.signal : undefined, method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(data) })
         .then(function (r) { return r.json().then(function (j) { if (!r.ok || String(j.success) !== 'true') throw j; }); })
         .then(function () {
           form.innerHTML = '<div role="status" style="text-align:center;padding:30px 10px">' +
