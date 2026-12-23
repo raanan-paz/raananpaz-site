@@ -125,9 +125,9 @@
   }
 })();
 
-// Contact form: sends the message to Raanan's email (FormSubmit), with the subject set by the page
+// Contact form: sends the message to Raanan's email (Web3Forms), with the subject set by the page
 (function () {
-  var ENDPOINT = 'https://formsubmit.co/ajax/pazraanan@gmail.com';
+  var ENDPOINT = 'https://api.web3forms.com/submit', KEY = '2a3248f5-d60f-4ad2-b626-7d22b2d379e5';
   var BY_PAGE = { 'directing': 'בימוי', 'plays': 'מחזות וזכויות', 'hosting': 'הנחיה', 'actor': 'משחק וליהוק' };
   var page = (location.pathname.split('/').pop() || 'index').replace('.html', '');
   Array.prototype.slice.call(document.querySelectorAll('form')).forEach(function (form) {
@@ -155,17 +155,17 @@
         else if (f.tagName === 'INPUT') contact = v;
       });
       if (!name || !contact || !msg) { note.style.color = '#F5C542'; note.textContent = 'נא למלא שם, מייל או טלפון, והודעה.'; return; }
-      data._subject = 'פנייה מהאתר – ' + (data['נושא'] || 'כללי') + ' – ' + name;
-      data._template = 'table';
-      data._captcha = 'false';
+      data.access_key = KEY;
+      data.subject = 'פנייה מהאתר – ' + (data['נושא'] || 'כללי') + ' – ' + name;
+      data.from_name = 'אתר raananpaz.com';
       data['עמוד'] = location.href;
-      if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)) data.email = contact;
+      if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)) data.replyto = contact;
       btn.disabled = true; btn.style.opacity = '.6';
       note.style.color = '#D9D0C2'; note.textContent = 'שולח…';
       var ctl = window.AbortController ? new AbortController() : null;
       if (ctl) setTimeout(function () { ctl.abort(); }, 15000);
       fetch(ENDPOINT, { signal: ctl ? ctl.signal : undefined, method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(data) })
-        .then(function (r) { return r.json().then(function (j) { if (!r.ok || String(j.success) !== 'true') throw j; }); })
+        .then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.success) throw j; }); })
         .then(function () {
           form.innerHTML = '<div role="status" style="text-align:center;padding:30px 10px">' +
             '<div style="width:64px;height:64px;margin:0 auto 18px;border-radius:50%;background:#F5C542;display:flex;align-items:center;justify-content:center">' +
