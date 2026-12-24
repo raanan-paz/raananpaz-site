@@ -130,6 +130,9 @@
   var ENDPOINT = 'https://api.web3forms.com/submit', KEY = '2a3248f5-d60f-4ad2-b626-7d22b2d379e5';
   var BY_PAGE = { 'directing': 'בימוי', 'plays': 'מחזות וזכויות', 'hosting': 'הנחיה', 'actor': 'משחק וליהוק' };
   var page = (location.pathname.split('/').pop() || 'index').replace('.html', '');
+  var EN = document.documentElement.lang === 'en';
+  var TXT = EN ? { need: 'Please fill in your name, email and a message.', sending: 'Sending…', subj: 'Website enquiry', site: 'raananpaz.com (English)', ok1: 'Message sent — thank you!', ok2: 'I’ll get back to you soon.', err: 'Something went wrong. Please try again, or message me on <a href="https://wa.me/972524378878" target="_blank" rel="noopener" style="color:#F5C542">WhatsApp</a>.' }
+    : { need: 'נא למלא שם, מייל או טלפון, והודעה.', sending: 'שולח…', subj: 'פנייה מהאתר', site: 'אתר raananpaz.com', ok1: 'ההודעה נשלחה, תודה!', ok2: 'אחזור אליך בהקדם.', err: 'משהו השתבש בשליחה. אפשר לנסות שוב, או לכתוב לי ב<a href="https://wa.me/972524378878" target="_blank" rel="noopener" style="color:#F5C542">וואטסאפ</a>.' };
   Array.prototype.slice.call(document.querySelectorAll('form')).forEach(function (form) {
     var btn = form.querySelector('button');
     if (!btn) return;
@@ -143,25 +146,25 @@
     form.appendChild(note);
     form.addEventListener('submit', function (e) { e.preventDefault(); btn.click(); });
     btn.addEventListener('click', function () {
-      var data = {}, lines = [], name = '', contact = '', msg = '';
+      var data = {}, name = '', contact = '', msg = '', nameSet = false;
       Array.prototype.slice.call(form.querySelectorAll('label')).forEach(function (l) {
         var f = l.querySelector('input,select,textarea');
         if (!f) return;
         var label = (l.firstChild && l.firstChild.textContent || '').trim();
         var v = (f.value || '').trim();
         data[label] = v;
-        if (label === 'שם') name = v;
-        else if (f.tagName === 'TEXTAREA') msg = v;
-        else if (f.tagName === 'INPUT') contact = v;
+        if (f.tagName === 'TEXTAREA') msg = v;
+        else if (f.tagName === 'INPUT') { if (!name && !nameSet) { name = v; nameSet = true; } else contact = v; }
       });
-      if (!name || !contact || !msg) { note.style.color = '#F5C542'; note.textContent = 'נא למלא שם, מייל או טלפון, והודעה.'; return; }
+      if (!name || !contact || !msg) { note.style.color = '#F5C542'; note.textContent = TXT.need; return; }
       data.access_key = KEY;
-      data.subject = 'פנייה מהאתר – ' + (data['נושא'] || 'כללי') + ' – ' + name;
-      data.from_name = 'אתר raananpaz.com';
-      data['עמוד'] = location.href;
+      var subjSel = form.querySelector('select');
+      data.subject = TXT.subj + ' – ' + (subjSel ? subjSel.value : '') + ' – ' + name;
+      data.from_name = TXT.site;
+      data[EN ? 'Page' : 'עמוד'] = location.href;
       if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)) data.replyto = contact;
       btn.disabled = true; btn.style.opacity = '.6';
-      note.style.color = '#D9D0C2'; note.textContent = 'שולח…';
+      note.style.color = '#D9D0C2'; note.textContent = TXT.sending;
       var ctl = window.AbortController ? new AbortController() : null;
       if (ctl) setTimeout(function () { ctl.abort(); }, 15000);
       fetch(ENDPOINT, { signal: ctl ? ctl.signal : undefined, method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(data) })
@@ -170,13 +173,13 @@
           form.innerHTML = '<div role="status" style="text-align:center;padding:30px 10px">' +
             '<div style="width:64px;height:64px;margin:0 auto 18px;border-radius:50%;background:#F5C542;display:flex;align-items:center;justify-content:center">' +
             '<svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#0D0A0B" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>' +
-            '<p style="margin:0 0 8px;font-size:24px;font-weight:800;color:#F3EBDD">ההודעה נשלחה, תודה!</p>' +
-            '<p style="margin:0;font-size:16px;color:#D9D0C2">אחזור אליך בהקדם.</p></div>';
+            '<p style="margin:0 0 8px;font-size:24px;font-weight:800;color:#F3EBDD">' + TXT.ok1 + '</p>' +
+            '<p style="margin:0;font-size:16px;color:#D9D0C2">' + TXT.ok2 + '</p></div>';
         })
         .catch(function () {
           btn.disabled = false; btn.style.opacity = '';
           note.style.color = '#F5C542';
-          note.innerHTML = 'משהו השתבש בשליחה. אפשר לנסות שוב, או לכתוב לי ב<a href="https://wa.me/972524378878" target="_blank" rel="noopener" style="color:#F5C542">וואטסאפ</a>.';
+          note.innerHTML = TXT.err;
         });
     });
   });
